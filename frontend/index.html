@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOMOCYBER - Security Toolbox</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Socket.IO -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <!-- CryptoJS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand">
+            <i data-lucide="terminal"></i>
+            MOMO<span>CYBER</span>
+        </div>
+        
+        <div class="nav-group">
+            <div class="nav-title">Main</div>
+            <a class="nav-item active" data-target="dashboard">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </a>
+        </div>
+        
+        <div class="nav-group">
+            <div class="nav-title">Reconnaissance</div>
+            <a class="nav-item" data-target="nmap">
+                <i data-lucide="network"></i> Port Scanner (Nmap)
+            </a>
+            <a class="nav-item" data-target="gobuster">
+                <i data-lucide="folder-search"></i> Dir Brute (Gobuster)
+            </a>
+            <a class="nav-item" data-target="dns">
+                <i data-lucide="globe"></i> DNS Lookup
+            </a>
+            <a class="nav-item" data-target="whois">
+                <i data-lucide="info"></i> WHOIS & IP Info
+            </a>
+            <a class="nav-item" data-target="headers">
+                <i data-lucide="file-code-2"></i> HTTP Headers
+            </a>
+            <a class="nav-item" data-target="ssl">
+                <i data-lucide="lock"></i> SSL/TLS Checker
+            </a>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-title">Cryptography</div>
+            <a class="nav-item" data-target="hash">
+                <i data-lucide="hash"></i> Hash Generator
+            </a>
+            <a class="nav-item" data-target="encode">
+                <i data-lucide="code"></i> Encoder/Decoder
+            </a>
+            <a class="nav-item" data-target="password">
+                <i data-lucide="key"></i> Password Strength
+            </a>
+        </div>
+
+        <div class="nav-group">
+            <div class="nav-title">Utilities</div>
+            <a class="nav-item" data-target="payload">
+                <i data-lucide="bug"></i> Payload Generator
+            </a>
+            <a class="nav-item" data-target="revshell">
+                <i data-lucide="terminal-square"></i> RevShell Generator
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="header">
+            <h1 class="header-title" id="page-title">Dashboard</h1>
+        </header>
+
+        <div class="content-area">
+            
+            <!-- Dashboard View -->
+            <div id="view-dashboard" class="tool-view active">
+                <div class="dashboard-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i data-lucide="activity"></i></div>
+                        <div class="stat-info">
+                            <h3>Backend Status</h3>
+                            <p id="backend-status" style="color: var(--color-warning)">Connecting...</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i data-lucide="tool"></i></div>
+                        <div class="stat-info">
+                            <h3>Available Tools</h3>
+                            <p>11</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nmap View -->
+            <div id="view-nmap" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Target (IP or Domain)</label>
+                        <input type="text" id="nmap-target" placeholder="e.g., scanme.nmap.org" autocomplete="off">
+                    </div>
+                    <div class="input-group">
+                        <label>Scan Profile</label>
+                        <select id="nmap-mode">
+                            <option value="quick">Quick Scan (-F)</option>
+                            <option value="basic" selected>Basic Scan (-sV)</option>
+                            <option value="full">Full Scan (-p- -sC -sV)</option>
+                            <option value="os">OS Detection (-O)</option>
+                            <option value="vuln">Vuln Scan (--script vuln)</option>
+                        </select>
+                    </div>
+                    <button class="btn" id="btn-nmap" onclick="runTool('nmap')">
+                        <i data-lucide="play"></i> Scan
+                    </button>
+                    <button class="btn btn-outline" onclick="clearTerminal('nmap')">Clear</button>
+                </div>
+                <div class="terminal-container">
+                    <div class="terminal-header">
+                        <div class="terminal-title">Nmap Output</div>
+                        <div class="terminal-status" id="status-nmap"></div>
+                    </div>
+                    <div class="terminal-output" id="term-nmap"></div>
+                </div>
+            </div>
+
+            <!-- Gobuster View -->
+            <div id="view-gobuster" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Target URL or Domain</label>
+                        <input type="text" id="gobuster-target" placeholder="http://example.com">
+                    </div>
+                    <div class="input-group">
+                        <label>Mode</label>
+                        <select id="gobuster-mode">
+                            <option value="dir">Directory Enumeration</option>
+                            <option value="dns">DNS Subdomain Enumeration</option>
+                            <option value="vhost">Virtual Host Enumeration</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Wordlist</label>
+                        <select id="gobuster-wordlist">
+                            <option value="common">Common (4.6k)</option>
+                            <option value="small">Dir-list Small (87k)</option>
+                            <option value="medium">Dir-list Medium (220k)</option>
+                            <option value="subdomains">Subdomains (5k)</option>
+                            <option value="api">API Endpoints</option>
+                        </select>
+                    </div>
+                    <button class="btn" id="btn-gobuster" onclick="runTool('gobuster')">
+                        <i data-lucide="play"></i> Start
+                    </button>
+                    <button class="btn btn-outline" onclick="clearTerminal('gobuster')">Clear</button>
+                </div>
+                <div class="terminal-container">
+                    <div class="terminal-header">
+                        <div class="terminal-title">Gobuster Output</div>
+                        <div class="terminal-status" id="status-gobuster"></div>
+                    </div>
+                    <div class="terminal-output" id="term-gobuster"></div>
+                </div>
+            </div>
+
+            <!-- DNS View -->
+            <div id="view-dns" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Target Domain</label>
+                        <input type="text" id="dns-target" placeholder="example.com">
+                    </div>
+                    <button class="btn" id="btn-dns" onclick="runTool('dns')">
+                        <i data-lucide="search"></i> Lookup
+                    </button>
+                    <button class="btn btn-outline" onclick="clearTerminal('dns')">Clear</button>
+                </div>
+                <div class="terminal-container">
+                    <div class="terminal-header">
+                        <div class="terminal-title">DNS Records</div>
+                        <div class="terminal-status" id="status-dns"></div>
+                    </div>
+                    <div class="terminal-output" id="term-dns"></div>
+                </div>
+            </div>
+
+            <!-- WHOIS View -->
+            <div id="view-whois" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Target IP or Domain</label>
+                        <input type="text" id="whois-target" placeholder="8.8.8.8 or example.com">
+                    </div>
+                    <button class="btn" id="btn-whois" onclick="runTool('whois')">
+                        <i data-lucide="search"></i> Search
+                    </button>
+                    <button class="btn btn-outline" onclick="clearTerminal('whois')">Clear</button>
+                </div>
+                <div class="terminal-container">
+                    <div class="terminal-header">
+                        <div class="terminal-title">WHOIS & IP Info</div>
+                        <div class="terminal-status" id="status-whois"></div>
+                    </div>
+                    <div class="terminal-output" id="term-whois"></div>
+                </div>
+            </div>
+
+            <!-- HTTP Headers View -->
+            <div id="view-headers" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Target URL</label>
+                        <input type="text" id="headers-target" placeholder="https://example.com">
+                    </div>
+                    <button class="btn" id="btn-headers" onclick="runTool('headers')">
+                        <i data-lucide="activity"></i> Analyze
+                    </button>
+                    <button class="btn btn-outline" onclick="clearTerminal('headers')">Clear</button>
+                </div>
+                <div class="terminal-container">
+                    <div class="terminal-header">
+                        <div class="terminal-title">Header Analysis</div>
+                        <div class="terminal-status" id="status-headers"></div>
+                    </div>
+                    <div class="terminal-output" id="term-headers"></div>
+                </div>
+            </div>
+
+            <!-- SSL View -->
+            <div id="view-ssl" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Target Domain</label>
+                        <input type="text" id="ssl-target" placeholder="example.com">
+                    </div>
+                    <div class="input-group" style="flex: 0.3">
+                        <label>Port</label>
+                        <input type="number" id="ssl-port" value="443">
+                    </div>
+                    <button class="btn" id="btn-ssl" onclick="runTool('ssl')">
+                        <i data-lucide="lock"></i> Check
+                    </button>
+                    <button class="btn btn-outline" onclick="clearTerminal('ssl')">Clear</button>
+                </div>
+                <div class="terminal-container">
+                    <div class="terminal-header">
+                        <div class="terminal-title">SSL/TLS Info</div>
+                        <div class="terminal-status" id="status-ssl"></div>
+                    </div>
+                    <div class="terminal-output" id="term-ssl"></div>
+                </div>
+            </div>
+
+            <!-- Hash View -->
+            <div id="view-hash" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Input Text</label>
+                        <textarea id="hash-input" rows="3" placeholder="Text to hash..."></textarea>
+                    </div>
+                </div>
+                <div class="dashboard-grid" style="margin-top: 20px;">
+                    <div class="input-group">
+                        <label>MD5</label>
+                        <input type="text" id="hash-md5" readonly>
+                    </div>
+                    <div class="input-group">
+                        <label>SHA-1</label>
+                        <input type="text" id="hash-sha1" readonly>
+                    </div>
+                    <div class="input-group">
+                        <label>SHA-256</label>
+                        <input type="text" id="hash-sha256" readonly>
+                    </div>
+                    <div class="input-group">
+                        <label>SHA-512</label>
+                        <input type="text" id="hash-sha512" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Encode/Decode View -->
+            <div id="view-encode" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Input Text</label>
+                        <textarea id="encode-input" rows="4" placeholder="Text to encode/decode..."></textarea>
+                    </div>
+                </div>
+                <div class="tool-controls" style="margin-top: 16px;">
+                    <button class="btn" onclick="doEncode('b64', true)">Base64 Encode</button>
+                    <button class="btn btn-outline" onclick="doEncode('b64', false)">Base64 Decode</button>
+                    <button class="btn" onclick="doEncode('url', true)">URL Encode</button>
+                    <button class="btn btn-outline" onclick="doEncode('url', false)">URL Decode</button>
+                    <button class="btn" onclick="doEncode('hex', true)">Hex Encode</button>
+                    <button class="btn btn-outline" onclick="doEncode('hex', false)">Hex Decode</button>
+                </div>
+                <div class="input-group" style="margin-top: 20px;">
+                    <label>Output</label>
+                    <textarea id="encode-output" rows="4" readonly></textarea>
+                </div>
+            </div>
+
+            <!-- Password Strength View -->
+            <div id="view-password" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Password to Analyze</label>
+                        <input type="text" id="pwd-input" placeholder="Enter password...">
+                    </div>
+                </div>
+                <div class="dashboard-grid" style="margin-top: 20px;">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i data-lucide="shield"></i></div>
+                        <div class="stat-info">
+                            <h3>Strength</h3>
+                            <p id="pwd-strength">-</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i data-lucide="key"></i></div>
+                        <div class="stat-info">
+                            <h3>Entropy</h3>
+                            <p id="pwd-entropy">0 bits</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i data-lucide="clock"></i></div>
+                        <div class="stat-info">
+                            <h3>Crack Time (Est.)</h3>
+                            <p id="pwd-time">-</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="terminal-container" style="margin-top: 20px; flex: 0.5;">
+                    <div class="terminal-header"><div class="terminal-title">Analysis Log</div></div>
+                    <div class="terminal-output" id="term-pwd"></div>
+                </div>
+            </div>
+
+            <!-- Payload Generator View -->
+            <div id="view-payload" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Vulnerability Type</label>
+                        <select id="payload-type" onchange="generatePayloads()">
+                            <option value="xss">Cross-Site Scripting (XSS)</option>
+                            <option value="sqli">SQL Injection (SQLi)</option>
+                            <option value="lfi">Local File Inclusion (LFI)</option>
+                            <option value="cmd">Command Injection</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="terminal-container" style="margin-top: 20px;">
+                    <div class="terminal-header"><div class="terminal-title">Payloads</div></div>
+                    <div class="terminal-output" id="term-payloads" style="user-select: all;"></div>
+                </div>
+            </div>
+
+            <!-- Reverse Shell Generator View -->
+            <div id="view-revshell" class="tool-view">
+                <div class="tool-controls">
+                    <div class="input-group">
+                        <label>Your IP / Listener IP</label>
+                        <input type="text" id="rs-ip" value="10.10.10.10" oninput="generateRevShell()">
+                    </div>
+                    <div class="input-group">
+                        <label>Port</label>
+                        <input type="number" id="rs-port" value="4444" oninput="generateRevShell()">
+                    </div>
+                </div>
+                <div class="terminal-container" style="margin-top: 20px;">
+                    <div class="terminal-header"><div class="terminal-title">Reverse Shell Commands</div></div>
+                    <div class="terminal-output" id="term-revshell" style="user-select: all;"></div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Custom JS -->
+    <script src="js/app.js"></script>
+</body>
+</html>
